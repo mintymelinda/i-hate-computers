@@ -1,0 +1,66 @@
+name: KiCad CI
+
+on:
+  pull_request:
+    paths:
+      - "hardware/**"
+      - "IHC_Power.kicad_sym"
+      - "scripts/**"
+      - ".github/workflows/kicad-ci.yml"
+  push:
+    branches: [main, feature/usb-c-power-distribution]
+    paths:
+      - "hardware/**"
+      - "IHC_Power.kicad_sym"
+      - "scripts/**"
+      - ".github/workflows/kicad-ci.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  schematic:
+    runs-on: ubuntu-latest
+    container:
+      image: kicad/kicad:10.0.8
+      options: --user root
+    steps:
+      - uses: actions/checkout@v4
+      - name: KiCad version
+        run: kicad-cli version
+      - name: Create output directory
+        run: mkdir -p build/kicad
+      - name: Reject non-finite schematic coordinates
+        run: |
+          if grep -nE '\\b(NaN|Infinity)\\b' hardware/power-distribution.kicad_sch; then
+            echo 'Schematic contains non-finite coordinates' >&2
+            exit 1
+          fi
+      - name: Validate schematic source structure
+        run: python3 scripts/check_schematic_source.py hardware/power-distribution.kicad_sch
+      - name: Validate project symbol library
+        run: |
+          mkdir -p build/kicad/symbols
+          kicad-cli sym export svg --output build/kicad/symbols IHC_Power.kicad_sym
+      - name: Schematic ERC
+        run: |
+          kicad-cli sch erc --severity-all --exit-code-violations --format report \
+            --output build/kicad/erc.rpt hardware/power-distribution.kicad_sch
+      - name: Export netlist
+        run: |
+          kicad-cli sch export netlist --format kicadxml \
+            --output build/kicad/power-netlist.xml hardware/power-distribution.kicad_sch
+      - name: Assert power connectivity
+        run: python3 scripts/check_power_netlist.py build/kicad/power-netlist.xml
+      - name: Export schematic PDF
+        run: |
+          kicad-cli sch export pdf --black-and-white \
+            --output build/kicad/power-distribution.pdf hardware/power-distribution.kicad_sch
+      - name: Upload review package
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: kicad-power-review
+          path: build/kicad/
+          if-no-files-found: warn
