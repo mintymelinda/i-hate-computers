@@ -194,10 +194,16 @@ async function applyLayoutRepairs(client) {
   // place C22 in the vacated capacitor column. Move C16 down to clear the
   // explanatory note while carrying its connected wire and labels with it.
   for (const [reference, x, y] of [
-    ["C21", 245.11, 198.12],
-    ["C22", 290.83, 198.12],
-    ["C16", 290.83, 184.15],
-    ["R3", 386.08, 227.33],
+    // Keep C21 in its original column. Move C22 only far enough left to clear
+    // the ADC pin-lead bundle without dragging that bundle into another net.
+    ["C22", 297.18, 198.12],
+    // Move C16 sideways out of the note's wire corridor; keep its row and pin
+    // orientation unchanged so its two labeled supply connections stay clear.
+    ["C16", 245.11, 177.8],
+    // At y=242.57 the two resistor pins land exactly on their respective
+    // REFSEL / +3V3_IO label anchors, instead of stretching the leads through
+    // the body or across one another.
+    ["R3", 386.08, 242.57],
   ]) {
     await repair("move_schematic_component", {
       schematicPath,
@@ -207,6 +213,16 @@ async function applyLayoutRepairs(client) {
       straightenWires: true,
     });
   }
+
+  // The lower R3 pin now sits at y=248.92; bring its +3V3_IO label to that
+  // endpoint so neither a long wire nor the page title block is involved.
+  await repair("move_schematic_net_label", {
+    schematicPath,
+    netName: "+3V3_IO",
+    currentPosition: { x: 386.08, y: 259.08 },
+    newPosition: { x: 386.08, y: 248.92 },
+    labelType: "label",
+  });
 
   // Reposition field text away from pin labels and the long explanatory notes.
   const updates = [
@@ -224,11 +240,12 @@ async function applyLayoutRepairs(client) {
     { reference: "C7", property: "Reference", x: 96.52, y: 211.44 },
     { reference: "C8", property: "Reference", x: 154.94, y: 211.44 },
     { reference: "C9", property: "Reference", x: 213.36, y: 211.44 },
-    { reference: "C22", property: "Reference", x: 300.99, y: 189.12 },
+    { reference: "C22", property: "Reference", x: 297.18, y: 189.12 },
     { reference: "U11", property: "Reference", x: 250.19, y: 130.81 },
     { reference: "U11", property: "Value", x: 220.98, y: 165.86 },
     { reference: "U12", property: "Reference", x: 335.28, y: 175.26 },
-    { reference: "R3", property: "Value", x: 386.08, y: 242.57 },
+    { reference: "R3", property: "Reference", x: 365.76, y: 236.22 },
+    { reference: "R3", property: "Value", x: 365.76, y: 243.84 },
   ];
   const result = jsonOf(
     await client.call("batch_set_schematic_property_positions", { schematicPath, updates }),
