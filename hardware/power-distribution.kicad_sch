@@ -1,4 +1,5 @@
 (kicad_sch
+(version 20250114)
 (generator "eeschema")
 (generator_version "10.0")
 (uuid "11111111-1111-4111-8111-000000000001")
@@ -7,7 +8,7 @@
   (comment 1 "Power only: 9x DRV5055, Teensy 4.0, ADS9324")
   (comment 2 "Signal/data connections deferred"))
 (lib_symbols
- (symbol "IHC_Power:USB_C_5V_SINK"
+(symbol "IHC_Power:USB_C_5V_SINK"
   (pin_names (offset 0.508))
   (pin_numbers (hide yes))
   (exclude_from_sim no) (in_bom yes) (on_board yes)
@@ -156,8 +157,7 @@
   )
   
  )
-
- )
+)
 (wire (pts (xy 45.72 74.93) (xy 40.64 74.93)) (stroke (width 0) (type default)) (uuid "11111111-1111-4111-8111-000000000007"))
 (wire (pts (xy 45.72 69.85) (xy 40.64 69.85)) (stroke (width 0) (type default)) (uuid "11111111-1111-4111-8111-000000000009"))
 (wire (pts (xy 45.72 64.77) (xy 40.64 64.77)) (stroke (width 0) (type default)) (uuid "11111111-1111-4111-8111-000000000011"))
@@ -891,3 +891,4 @@
    (instances (project "i-hate-computers" (path "/11111111-1111-4111-8111-000000000001" (reference "R3") (unit 1))))
  )
 (sheet_instances (path "/" (page "1")))
+)
