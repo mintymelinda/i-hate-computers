@@ -158,4 +158,24 @@
 (pin power_in line (at 0 22.86 270) (length 2.54) (name "THERMAL_PAD" (effects (font (size 0.85 0.85)))) (number "EP" (effects (font (size 0.75 0.75)))))
     )
   )
+(symbol "PWR_FLAG"
+  (pin_names (offset 0.508))
+  (pin_numbers (hide yes))
+  (exclude_from_sim no) (in_bom yes) (on_board yes)
+  (property "Reference" "#FLG" (at 0 -6.35 0) (effects (font (size 1 1))))
+  (property "Value" "PWR_FLAG" (at 0 6.35 0) (effects (font (size 1 1))))
+  (property "Footprint" "" (at 0 0 0) (effects (font (size 0.8 0.8)) (hide yes)))
+  (property "Datasheet" "" (at 0 0 0) (effects (font (size 0.8 0.8)) (hide yes)))
+  (property "Description" "Power net source marker." (at 0 0 0) (effects (font (size 0.8 0.8)) (hide yes)))
+  (symbol "PWR_FLAG_0_1"
+      (polyline (pts (xy -2.54 1.27) (xy 2.54 1.27) (xy 0 -2.54) (xy -2.54 1.27))
+        (stroke (width 0.254) (type default))
+        (fill (type none))))
+  (symbol "PWR_FLAG_1_1"
+   (pin power_out line (at 0 0 0) (length 2.54) (name "pwr" (effects (font (size 0.85 0.85)))) (number "1" (effects (font (size 0.75 0.75)))))
+  )
+  (symbol "PWR_FLAG_2_1"
+   (polyline (pts (xy -2.54 1.27) (xy 2.54 1.27) (xy 0 -2.54) (xy -2.54 1.27))
+    (stroke (width 0.254) (type default)) (fill (type none))))
+ )
 )
