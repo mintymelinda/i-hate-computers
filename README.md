@@ -8,17 +8,31 @@ KiCad project for reading metal-string oscillation with nine DRV5055-family Hall
 
 Sensor outputs, ADC analog inputs, Teensy GPIO, ADC control/data lines and PCB layout are intentionally deferred.
 
-## KiCad Docker CI
+## Schematic CI
 
-CI runs inside the official KiCad 10.0.8 image `kicad/kicad:10.0.8`. It performs full-severity ERC, exports the KiCad XML netlist, checks required power connections, and exports a review PDF.
+Pull requests run the pinned [KiCAD-MCP-Server v2.10.0](https://github.com/mixelpixx/KiCAD-MCP-Server/tree/v2.10.0) against every tracked schematic sheet and project symbol library.
 
-Local commands (KiCad 10.0.8):
+The MCP server starts in its full **write** operating mode with every toolbox enabled:
 
-    mkdir -p build/kicad
-    kicad-cli sch erc --severity-all --exit-code-violations --format report --output build/kicad/erc.rpt hardware/power-distribution.kicad_sch
-    kicad-cli sch export netlist --format kicadxml --output build/kicad/power-netlist.xml hardware/power-distribution.kicad_sch
-    python3 scripts/check_power_netlist.py build/kicad/power-netlist.xml
-    kicad-cli sch export pdf --black-and-white --output build/kicad/power-distribution.pdf hardware/power-distribution.kicad_sch
+- `KICAD_MCP_OPERATING_MODE=write`
+- `KICAD_MCP_TOOLBOXES=all`
+
+CI verifies that write-capable tools are available, then calls diagnostic, validation and export tools only. It does not invoke schematic-editing, auto-snap or symbol-repair operations. This keeps the server configuration representative of normal use without allowing a CI check to silently rewrite reviewed source files.
+
+The MCP-based checks are the primary schematic gate:
+
+- structural schematic and symbol-library validation, including KiCad CLI load confirmation;
+- ERC on each project root sheet;
+- off-grid connection geometry;
+- text/body overlaps, out-of-frame items and other legibility problems;
+- wires crossing symbol bodies and pins lying on wire interiors;
+- orphaned wire segments and overlapping elements;
+- netlist export through MCP, followed by the project-specific power-pin/net assertions;
+- PDF export for visual review.
+
+The review artifact contains the MCP JSON/Markdown reports, exported netlist and schematic PDF. Electrical rule checking and the expected-net assertions are distinct checks: ERC does not prove that each intended power pin is connected to its intended rail, and the netlist does not prove that the drawing is readable.
+
+The upstream MCP release is pinned rather than tracking its moving default branch. Update that pin deliberately when adopting a newer release.
 
 ## Power design notes
 
