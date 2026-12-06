@@ -31,6 +31,12 @@ jobs:
         run: kicad-cli version
       - name: Create output directory
         run: mkdir -p build/kicad
+      - name: Reject non-finite schematic coordinates
+        run: |
+          if grep -nE '\\b(NaN|Infinity)\\b' hardware/power-distribution.kicad_sch; then
+            echo 'Schematic contains non-finite coordinates' >&2
+            exit 1
+          fi
       - name: Schematic ERC
         run: |
           kicad-cli sch erc --severity-all --exit-code-violations --format report \
