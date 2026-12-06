@@ -19,6 +19,7 @@ const report = {
   operatingMode: "write",
   toolboxes: "all",
   checks: [],
+  repairs: [],
   failures: [],
 };
 
@@ -163,6 +164,102 @@ class McpClient {
   }
 }
 
+
+async function applyLayoutRepairs(client) {
+  const rel = "hardware/power-distribution.kicad_sch";
+  const schematicPath = path.resolve(root, rel);
+  const repair = async (tool, args) => {
+    const result = await client.call(tool, args);
+    if (/^(Failed|Error)\b/i.test(result.trim())) {
+      fail(tool + " did not apply: " + result);
+    }
+    report.repairs.push({ tool, arguments: args, result });
+    log("[REPAIR] " + tool + ": " + result.replace(/\s+/g, " ").slice(0, 500));
+    return result;
+  };
+
+  // Remove only the redundant same-net labels at these exact shared anchors.
+  for (const [netName, x, y] of [
+    ["+5V_SYS", 40.64, 74.93],
+    ["GND", 81.28, 74.93],
+    ["+1V8_ADC", 262.89, 87.63],
+  ]) {
+    await repair("delete_schematic_net_label", {
+      schematicPath, netName, position: { x, y },
+    });
+  }
+
+  // Make room for the extra 1 uF ADC rail capacitor without putting it on
+  // top of the ADS9324's left-side power-pin stubs. Move C21 out first, then
+  // place C22 in the vacated capacitor column. Move C16 down to clear the
+  // explanatory note while carrying its connected wire and labels with it.
+  for (const [reference, x, y] of [
+    ["C21", 245.11, 198.12],
+    ["C22", 290.83, 198.12],
+    ["C16", 290.83, 184.15],
+    ["R3", 386.08, 227.33],
+  ]) {
+    await repair("move_schematic_component", {
+      schematicPath,
+      reference,
+      position: { x, y },
+      preserveWires: true,
+      straightenWires: true,
+    });
+  }
+
+  // Reposition field text away from pin labels and the long explanatory notes.
+  const updates = [
+    { reference: "J1", property: "Reference", x: 60.96, y: 58.42 },
+    { reference: "R1", property: "Value", x: 33.02, y: 110.49 },
+    { reference: "R2", property: "Value", x: 52.07, y: 110.49 },
+    { reference: "C10", property: "Reference", x: 135.89, y: 60.31 },
+    { reference: "C11", property: "Reference", x: 151.13, y: 60.31 },
+    { reference: "C1", property: "Reference", x: 96.52, y: 125.08 },
+    { reference: "C2", property: "Reference", x: 154.94, y: 125.08 },
+    { reference: "C3", property: "Reference", x: 213.36, y: 125.08 },
+    { reference: "C4", property: "Reference", x: 96.52, y: 168.26 },
+    { reference: "C5", property: "Reference", x: 154.94, y: 168.26 },
+    { reference: "C6", property: "Reference", x: 213.36, y: 168.26 },
+    { reference: "C7", property: "Reference", x: 96.52, y: 211.44 },
+    { reference: "C8", property: "Reference", x: 154.94, y: 211.44 },
+    { reference: "C9", property: "Reference", x: 213.36, y: 211.44 },
+    { reference: "C22", property: "Reference", x: 300.99, y: 189.12 },
+    { reference: "U11", property: "Reference", x: 250.19, y: 130.81 },
+    { reference: "U11", property: "Value", x: 220.98, y: 165.86 },
+    { reference: "U12", property: "Reference", x: 335.28, y: 175.26 },
+    { reference: "R3", property: "Value", x: 386.08, y: 242.57 },
+  ];
+  const result = jsonOf(
+    await client.call("batch_set_schematic_property_positions", { schematicPath, updates }),
+    "batch_set_schematic_property_positions",
+  );
+  if (result.success !== true || Number(result.failed_count) !== 0 ||
+      Number(result.applied_count) !== updates.length) {
+    fail("Batch field placement was incomplete: " + JSON.stringify(result));
+  }
+  report.repairs.push({
+    tool: "batch_set_schematic_property_positions",
+    requested: updates.length,
+    applied: result.applied_count,
+    failed: result.failed_count,
+    result,
+  });
+  log("[REPAIR] batch_set_schematic_property_positions: " +
+    result.applied_count + " fields placed, " + result.failed_count + " failed");
+
+  // Pin-side-aware, netlist-safe label orientation keeps text out of symbol bodies.
+  await repair("lint_schematic_cosmetic", {
+    schematicPath,
+    passes: ["orient_labels"],
+    dryRun: false,
+  });
+
+  const repairedCopy = path.join(outDir, "power-distribution.kicad_sch");
+  writeFileSync(repairedCopy, readFileSync(schematicPath));
+  log("[REPAIR] Wrote repaired schematic copy to " + repairedCopy);
+}
+
 async function main() {
   if (!existsSync(path.join(serverDir, "dist", "index.js"))) {
     fail("MCP server build does not exist at " + serverDir);
@@ -198,6 +295,10 @@ async function main() {
     add("MCP write-mode tool registry", "", true,
       tools.length + " tools visible; snap_to_grid confirms write mode. Only read/diagnostic/export tools are called.",
       { toolCount: tools.length });
+
+    if (process.env.KICAD_MCP_APPLY_LAYOUT_REPAIRS === "1") {
+      await applyLayoutRepairs(client);
+    }
 
     for (const rel of schematics) {
       const schematicPath = path.resolve(root, rel);
