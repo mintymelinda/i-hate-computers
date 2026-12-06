@@ -1,17 +1,17 @@
-name: KiCad CI
+name: KiCad MCP CI
 
 on:
   pull_request:
     paths:
       - "hardware/**"
-      - "IHC_Power.kicad_sym"
+      - "*.kicad_sym"
       - "scripts/**"
       - ".github/workflows/kicad-ci.yml"
   push:
-    branches: [main, feature/usb-c-power-distribution]
+    branches: [main, "ci/kicad-mcp-schematic-checks"]
     paths:
       - "hardware/**"
-      - "IHC_Power.kicad_sym"
+      - "*.kicad_sym"
       - "scripts/**"
       - ".github/workflows/kicad-ci.yml"
   workflow_dispatch:
@@ -21,46 +21,57 @@ permissions:
 
 jobs:
   schematic:
+    name: MCP schematic validation (KiCad 10)
     runs-on: ubuntu-latest
+    timeout-minutes: 35
     container:
       image: kicad/kicad:10.0.8
       options: --user root
+
     steps:
-      - uses: actions/checkout@v4
-      - name: KiCad version
-        run: kicad-cli version
-      - name: Create output directory
-        run: mkdir -p build/kicad
-      - name: Reject non-finite schematic coordinates
+      - name: Checkout project
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Install headless KiCad Python runtime
         run: |
-          if grep -nE '\\b(NaN|Infinity)\\b' hardware/power-distribution.kicad_sch; then
-            echo 'Schematic contains non-finite coordinates' >&2
-            exit 1
-          fi
-      - name: Validate schematic source structure
-        run: python3 scripts/check_schematic_source.py hardware/power-distribution.kicad_sch
-      - name: Validate project symbol library
+          apt-get update
+          apt-get install -y --no-install-recommends \
+            python3-venv python3-pip python3-pcbnew python3-wxgtk4.0 xvfb
+          kicad-cli version
+          python3 -c "import pcbnew, wx; print('pcbnew:', pcbnew.GetBuildVersion()); print('wx:', wx.version())"
+          command -v xvfb-run
+
+      - name: Check out pinned KiCAD MCP Server release
         run: |
-          mkdir -p build/kicad/symbols
-          kicad-cli sym export svg --output build/kicad/symbols IHC_Power.kicad_sym
-      - name: Schematic ERC
+          git clone --depth 1 --branch v2.10.0 \
+            https://github.com/mixelpixx/KiCAD-MCP-Server.git \
+            "${RUNNER_TEMP}/kicad-mcp-server"
+          git -C "${RUNNER_TEMP}/kicad-mcp-server" describe --tags --exact-match
+
+      - name: Build MCP server and install Python dependencies
         run: |
-          kicad-cli sch erc --severity-all --exit-code-violations --format report \
-            --output build/kicad/erc.rpt hardware/power-distribution.kicad_sch
-      - name: Export netlist
-        run: |
-          kicad-cli sch export netlist --format kicadxml \
-            --output build/kicad/power-netlist.xml hardware/power-distribution.kicad_sch
-      - name: Assert power connectivity
-        run: python3 scripts/check_power_netlist.py build/kicad/power-netlist.xml
-      - name: Export schematic PDF
-        run: |
-          kicad-cli sch export pdf --black-and-white \
-            --output build/kicad/power-distribution.pdf hardware/power-distribution.kicad_sch
-      - name: Upload review package
+          MCP_DIR="${RUNNER_TEMP}/kicad-mcp-server"
+          npm ci --prefix "$MCP_DIR"
+          npm run build --prefix "$MCP_DIR"
+          python3 -m venv --system-site-packages "$MCP_DIR/.venv"
+          "$MCP_DIR/.venv/bin/python" -m pip install --upgrade pip
+          "$MCP_DIR/.venv/bin/python" -m pip install -r "$MCP_DIR/requirements.txt"
+          "$MCP_DIR/.venv/bin/python" -c "import pcbnew, wx, sexpdata, skip, kipy; print('MCP Python runtime ready:', pcbnew.GetBuildVersion())"
+
+      - name: Run MCP schematic diagnostics in full write mode
+        env:
+          KICAD_MCP_SERVER_DIR: ${{ runner.temp }}/kicad-mcp-server
+        run: xvfb-run -a node scripts/run_kicad_mcp_checks.mjs
+
+      - name: Upload KiCad review package
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: kicad-power-review
+          name: kicad-mcp-review
           path: build/kicad/
           if-no-files-found: warn
