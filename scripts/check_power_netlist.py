@@ -10,7 +10,7 @@ def load_nodes(path: Path) -> dict[tuple[str, str], str]:
     result: dict[tuple[str, str], str] = {}
     for net in root.findall("./nets/net"):
         for node in net.findall("node"):
-            result[(node.attrib["ref"], node.attrib["pin"])] = net.attrib["name"]
+            result[(node.attrib["ref"], node.attrib["pin"])] = net.attrib["name"].lstrip("/")
     return result
 
 def require(nodes: dict[tuple[str, str], str], ref: str, pin: str, expected: str) -> None:
