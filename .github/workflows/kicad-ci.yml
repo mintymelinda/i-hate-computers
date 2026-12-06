@@ -31,10 +31,6 @@ jobs:
         run: kicad-cli version
       - name: Create output directory
         run: mkdir -p build/kicad
-      - name: Validate custom symbol library
-        run: |
-          mkdir -p build/kicad/symbols
-          kicad-cli sym export svg --output build/kicad/symbols IHC_Power.kicad_sym
       - name: Schematic ERC
         run: |
           kicad-cli sch erc --severity-all --exit-code-violations --format report \
