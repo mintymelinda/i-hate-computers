@@ -70,6 +70,7 @@ jobs:
       - name: Run MCP schematic diagnostics in full write mode
         env:
           KICAD_MCP_SERVER_DIR: ${{ runner.temp }}/kicad-mcp-server
+          KICAD_MCP_APPLY_LAYOUT_REPAIRS: "1"
         run: |
           git config --global --add safe.directory "$GITHUB_WORKSPACE"
           xvfb-run -a node scripts/run_kicad_mcp_checks.mjs
