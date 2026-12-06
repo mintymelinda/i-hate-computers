@@ -1,0 +1,62 @@
+name: KiCad CI
+
+on:
+  pull_request:
+    paths:
+      - "hardware/**"
+      - "IHC_Power.kicad_sym"
+      - "sym-lib-table"
+      - "scripts/**"
+      - ".github/workflows/kicad-ci.yml"
+  push:
+    branches: [main, feature/usb-c-power-distribution]
+    paths:
+      - "hardware/**"
+      - "IHC_Power.kicad_sym"
+      - "sym-lib-table"
+      - "scripts/**"
+      - ".github/workflows/kicad-ci.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  schematic:
+    runs-on: ubuntu-latest
+    container:
+      image: kicad/kicad:10.0.8
+      options: --user root
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Report KiCad version
+        run: kicad-cli version
+
+      - name: Run schematic ERC
+        run: |
+          mkdir -p build/kicad
+          kicad-cli sch erc --severity-all --exit-code-violations --format report \
+            --output build/kicad/erc.rpt hardware/power-distribution.kicad_sch
+
+      - name: Export netlist
+        run: |
+          kicad-cli sch export netlist --format kicadxml \
+            --output build/kicad/power-netlist.xml hardware/power-distribution.kicad_sch
+
+      - name: Verify power connectivity
+        run: python3 scripts/check_power_netlist.py build/kicad/power-netlist.xml
+
+      - name: Export review PDF
+        run: |
+          kicad-cli sch export pdf --black-and-white \
+            --output build/kicad/power-distribution.pdf hardware/power-distribution.kicad_sch
+
+      - name: Upload ERC, netlist and schematic PDF
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: kicad-power-review
+          path: build/kicad/
+          if-no-files-found: warn
