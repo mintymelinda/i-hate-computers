@@ -1,21 +1,19 @@
-# Power distribution schematic
+# USB-C and board power schematic
 
-**Status:** initial KiCad schematic candidate; signal/data pins intentionally deferred.  
+**Status:** first KiCad power-sheet implementation; awaiting full ERC and netlist validation.  
 **Schematic:** [power-distribution.kicad_sch](../hardware/power-distribution.kicad_sch)
 
-## Power tree
+## Connections
 
-- USB-C Type-C sink input, two 5.1 kΩ CC pull-down resistors, input PTC candidate and input decoupling.
-- +5V_SYS feeds all nine DRV5055 VCC pins, Teensy 4.0 VIN, ADS9324 AVDD_5V and TPS7A2018 input/enable.
+- USB-C VBUS supplies +5V_SYS. CC1 and CC2 each have a 5.1 kΩ Rd resistor to GND.
+- +5V_SYS powers nine DRV5055 VCC pins, Teensy 4.0 VIN, ADS9324 AVDD_5V pins and TPS7A2018 input/enable.
+- Each DRV5055 has an individual 100 nF bypass capacitor. Its OUT pin is no-connect on this power-only sheet.
 - TPS7A2018PDBVR generates +1V8_ADC for ADS9324 AVDD_1V8.
-- Teensy 4.0 3V3 output generates +3V3_IO for ADS9324 IOVDD.
-- ADS9324 GND and REFM pins and exposed thermal pad are connected to GND.
-- Each DRV5055 has its own 100 nF supply bypass capacitor.
-- ADS9324 has one 100 nF capacitor per supply pin (3× AVDD_5V, 2× AVDD_1V8, 2× IOVDD), one 1 µF capacitor per rail, and the TI reference bypass network.
+- Teensy 4.0 3V3 output supplies ADS9324 IOVDD (+3V3_IO).
+- ADS9324 supply/reference support uses seven 100 nF supply-pin capacitors, one 1 µF bulk capacitor per rail, REFCAPA/REFCAPB 1 µF capacitors, REFIO 4.7 µF, REFM-to-GND, and exposed pad to GND.
 
-## Pin-level details
+## ADS9324 package pin mapping
 
-The ADS9324 symbol uses the TI RSK VQFN package pin numbers:
 - AVDD_5V: 26, 27, 56.
 - AVDD_1V8: 30, 51.
 - IOVDD: 34, 47.
@@ -23,20 +21,15 @@ The ADS9324 symbol uses the TI RSK VQFN package pin numbers:
 - REFM: 28, 53.
 - REFCAPA: 52; REFCAPB: 29; REFIO: 54; REFSEL: 31; exposed thermal pad: EP.
 
-The TPS7A2018 DBV pinout is 1 IN, 2 GND, 3 EN, 4 NC, 5 OUT. EN is tied to +5V_SYS. Input and output capacitors are 1 µF; ensure effective output capacitance remains at least 0.47 µF.
+## Open engineering checks
 
-Each DRV5055 symbol uses the SOT-23 pinout 1 VCC, 2 OUT, 3 GND. OUT is intentionally marked no-connect here because data wiring is the next increment.
+- The Type-C source current advertisement must be compatible with the total board consumption. No USB-PD negotiation, input fuse, TVS or reverse-current device is yet selected.
+- DRV5055 Rev C operating-current table and typical graph disagree. Do not close the input budget from one figure alone.
+- Verify 4.75 V minimum at ADS9324 AVDD_5V at worst-case source, cable and load.
+- Check TPS7A2018 load/thermal margin and effective input/output capacitance.
+- PJRC requires Teensy VIN/VUSB isolation before board VIN power is used simultaneously with Micro-USB programming.
+- Component footprints, connector shield mapping and PCB routing remain deferred.
 
-The Teensy symbol is a power-only interface. VIN, 3V3 and GND are shown; all GPIO and USB signals are absent. The Teensy 3V3 pin is not back-driven.
+## Verification
 
-## Power and safety caveats
-
-- This sheet is not a PCB-ready release. Connector footprint, shield termination, PTC selection, TVS/ESD protection and exact capacitor packages remain open.
-- The USB Type-C source must advertise and supply adequate current. No USB-PD negotiation or CC current monitor is present.
-- Confirm at least 4.75 V at ADS9324 AVDD_5V pins under load and after all connector/PTC/wiring drops.
-- TI's June 2026 DRV5055 Rev C supply-current table/graph disagreement remains open and affects the final 5 V input budget.
-- PJRC requires VIN/VUSB isolation before powering Teensy VIN externally while using the Teensy USB connector.
-
-## Reproducible checks
-
-The CI workflow runs KiCad 10.0.8 full-severity ERC, exports the netlist, runs scripts/check_power_netlist.py, and produces the review PDF. The netlist assertions check every sensor supply connection and every ADS9324 supply/reference return.
+CI runs KiCad 10.0.8 Docker ERC, netlist assertions and PDF export. ERC must pass with no severity suppressed.
