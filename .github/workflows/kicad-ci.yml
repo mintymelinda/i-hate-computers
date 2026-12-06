@@ -37,6 +37,10 @@ jobs:
             echo 'Schematic contains non-finite coordinates' >&2
             exit 1
           fi
+      - name: Validate project symbol library
+        run: |
+          mkdir -p build/kicad/symbols
+          kicad-cli sym export svg --output build/kicad/symbols IHC_Power.kicad_sym
       - name: Schematic ERC
         run: |
           kicad-cli sch erc --severity-all --exit-code-violations --format report \
