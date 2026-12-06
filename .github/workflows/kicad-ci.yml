@@ -17,7 +17,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: write
+  contents: read
 
 jobs:
   schematic:
@@ -70,25 +70,9 @@ jobs:
       - name: Run MCP schematic diagnostics in full write mode
         env:
           KICAD_MCP_SERVER_DIR: ${{ runner.temp }}/kicad-mcp-server
-          KICAD_MCP_APPLY_LAYOUT_REPAIRS: "1"
         run: |
           git config --global --add safe.directory "$GITHUB_WORKSPACE"
           xvfb-run -a node scripts/run_kicad_mcp_checks.mjs
-
-      - name: Commit MCP-applied schematic corrections
-        if: github.event_name == 'push'
-        env:
-          KICAD_MCP_APPLY_LAYOUT_REPAIRS: "1"
-        run: |
-          if git diff --quiet -- hardware/power-distribution.kicad_sch; then
-            echo "MCP made no schematic changes."
-            exit 0
-          fi
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add hardware/power-distribution.kicad_sch
-          git commit -m "Apply MCP schematic layout repairs"
-          git push origin "HEAD:${GITHUB_REF_NAME}"
 
       - name: Upload KiCad review package
         if: always()
