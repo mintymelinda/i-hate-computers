@@ -1,0 +1,2 @@
+(sym_lib_table
+  (lib (name "IHC_Power") (type "KiCad") (uri "${KIPRJMOD}/IHC_Power.kicad_sym") (options "") (descr "Project-local power schematic symbols")))
