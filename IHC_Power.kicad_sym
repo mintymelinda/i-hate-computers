@@ -174,8 +174,6 @@
   (symbol "PWR_FLAG_1_1"
    (pin power_out line (at 0 0 0) (length 2.54) (name "pwr" (effects (font (size 0.85 0.85)))) (number "1" (effects (font (size 0.75 0.75)))))
   )
-  (symbol "PWR_FLAG_2_1"
-   (polyline (pts (xy -2.54 1.27) (xy 2.54 1.27) (xy 0 -2.54) (xy -2.54 1.27))
-    (stroke (width 0.254) (type default)) (fill (type none))))
+  
  )
 )
