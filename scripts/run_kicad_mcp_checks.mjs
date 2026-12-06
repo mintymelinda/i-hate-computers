@@ -223,6 +223,13 @@ async function applyLayoutRepairs(client) {
     newPosition: { x: 386.08, y: 248.92 },
     labelType: "label",
   });
+  // The label is now directly on R3's lower pin; remove the now-redundant
+  // tail of the old lead rather than leaving an unterminated wire behind.
+  await repair("delete_schematic_wire", {
+    schematicPath,
+    start: { x: 386.08, y: 248.92 },
+    end: { x: 386.08, y: 259.08 },
+  });
 
   // Reposition field text away from pin labels and the long explanatory notes.
   const updates = [
@@ -270,6 +277,13 @@ async function applyLayoutRepairs(client) {
     schematicPath,
     passes: ["orient_labels"],
     dryRun: false,
+  });
+  // Resolve any remaining net-label/text collisions by rotating labels only;
+  // label anchors and the electrical topology are left untouched.
+  await repair("suggest_schematic_declutter", {
+    schematicPath,
+    margin: 0.3,
+    apply: true,
   });
 
   const repairedCopy = path.join(outDir, "power-distribution.kicad_sch");
