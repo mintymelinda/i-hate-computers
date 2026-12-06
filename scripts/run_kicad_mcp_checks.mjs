@@ -231,6 +231,29 @@ async function applyLayoutRepairs(client) {
     end: { x: 386.08, y: 259.08 },
   });
 
+  // REFSEL's label is attached directly to R3's upper pin. Move the label
+  // text left of the resistor body by adding a short MCP wire from the exact
+  // pin endpoint, then move the label onto the new wire endpoint.
+  const r3Pins = await repair("get_schematic_pin_locations", {
+    schematicPath, reference: "R3",
+  });
+  if (!r3Pins.includes("x=386.08, y=236.22")) {
+    fail("R3 REFSEL pin endpoint changed; refusing to guess a wire start: " + r3Pins);
+  }
+  await repair("add_schematic_wire", {
+    schematicPath,
+    waypoints: [[386.08, 236.22], [381.0, 236.22]],
+    snapToPins: true,
+    snapTolerance: 0.1,
+  });
+  await repair("move_schematic_net_label", {
+    schematicPath,
+    netName: "REFSEL",
+    currentPosition: { x: 386.08, y: 236.22 },
+    newPosition: { x: 381.0, y: 236.22 },
+    labelType: "label",
+  });
+
   // Reposition field text away from pin labels and the long explanatory notes.
   const updates = [
     { reference: "J1", property: "Reference", x: 60.96, y: 58.42 },
