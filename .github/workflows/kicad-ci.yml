@@ -41,7 +41,11 @@ jobs:
         run: |
           apt-get update
           apt-get install -y --no-install-recommends \
-            python3-venv python3-pip python3-pcbnew python3-wxgtk4.0 xvfb
+            python3-venv python3-pip python3-wxgtk4.0 xvfb
+          KICAD_PYTHON_PATH=/usr/lib/kicad/lib/python3/dist-packages
+          test -f "$KICAD_PYTHON_PATH/pcbnew.py"
+          echo "PYTHONPATH=$KICAD_PYTHON_PATH${PYTHONPATH:+:$PYTHONPATH}" >> "$GITHUB_ENV"
+          export PYTHONPATH="$KICAD_PYTHON_PATH${PYTHONPATH:+:$PYTHONPATH}"
           kicad-cli version
           python3 -c "import pcbnew, wx; print('pcbnew:', pcbnew.GetBuildVersion()); print('wx:', wx.version())"
           command -v xvfb-run
