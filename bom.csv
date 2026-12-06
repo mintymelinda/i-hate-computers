@@ -1,17 +1,16 @@
 Reference,Quantity,Value / Candidate MPN,Function,Status,Notes
-J1,1,USB-C receptacle power-only sink,Takes 5 V from Type-C source,Symbol implemented / exact part TBD,VBUS/GND/CC pins represented; exact receptacle footprint and shield termination not selected
-F1,1,0.75 A hold resettable PTC,Input overcurrent protection,Candidate only,Revisit after measured whole-board current and fault budget; footprint TBD
-R1-R2,2,5.1 kΩ 1%,USB-C CC1/CC2 Rd resistors,Type-C sink attach declaration,Selected value,One from each CC pin to GND
-C10,1,10 µF ceramic,USB-C 5 V bulk capacitance,Candidate,Voltage rating and effective capacitance under bias TBD
-C11,1,100 nF ceramic,USB-C 5 V high-frequency bypass,Candidate,Voltage rating and footprint TBD
-U1-U9,9,DRV5055 family,Hall-effect sensors,Family selected / suffix/package TBD,Pinout shown for 3-pin SOT-23; suffix not locked on this schematic
-C1-C9,9,100 nF ceramic,Individual DRV5055 supply bypass,Candidate,One per sensor VCC pin
-U10,1,TPS7A2018PDBVR,1.8 V LDO for ADS9324 AVDD_1V8,Candidate part selected for schematic,DBV SOT-23-5 pinout 1 IN 2 GND 3 EN 4 NC 5 OUT; verify thermal margin and load
-C12-C13,2,1 µF ceramic,TPS7A20 input/output capacitors,Candidate,TI requires effective COUT >=0.47 µF; confirm under bias
-U11,1,Teensy 4.0 module,Controller power interface,User-selected,Power-only interface symbol; no GPIO or USB signals shown
-U12,1,ADS9324,16-channel 16-bit simultaneous-sampling ADC,User-selected,Power/reference-only symbol with actual TI package pin numbers
-C14-C20,7,100 nF ceramic,ADS9324 per-supply-pin bypass,Candidate,One per AVDD_5V/AVDD_1V8/IOVDD pin (7 pins total)
-C21-C23,3,1 µF ceramic,ADS9324 supply-rail bulk bypass,Candidate,One per AVDD_5V/AVDD_1V8/IOVDD rail
-C24-C25,2,1 µF low-ESR X7R,ADS9324 REFCAPA/REFCAPB bypass,Candidate,REFCAPA pin 52 to REFM pin 53; REFCAPB pin 29 to REFM pin 28
-C26,1,4.7 µF ceramic,ADS9324 REFIO bypass,Candidate,REFIO pin 54 to REFM pin 53 for internal reference mode
-R3,1,10 kΩ 1%,ADS9324 REFSEL pull-up,Candidate,Sets REFSEL high for internal reference
+J1,1,USB-C receptacle power-only sink,5 V Type-C input,Exact part TBD,CC1/CC2 Rd resistors shown; VBUS/GND contact group represented logically; shield and footprint not selected
+R1-R2,2,5.1 kΩ 1%,Type-C CC1/CC2 Rd resistors,Selected value,One from CC1 and one from CC2 to GND
+C10,1,10 µF ceramic,USB VBUS bulk decoupling,Candidate,Voltage rating/effective capacitance under bias TBD
+C11,1,100 nF ceramic,USB VBUS high-frequency bypass,Candidate,Voltage rating/package TBD
+U1-U9,9,DRV5055 family,Hall sensors,Family selected / suffix/package TBD,SOT-23-3 pin mapping; A2 vs A3 remains open
+C1-C9,9,100 nF ceramic,Individual Hall sensor bypass,Candidate,One per DRV5055 VCC
+U10,1,TPS7A2018PDBVR,1.8 V LDO for ADS9324 AVDD_1V8,Candidate,DBV pinout 1 IN 2 GND 3 EN 4 NC 5 OUT; thermal/load verification open
+C12-C13,2,1 µF ceramic,TPS7A20 input/output capacitance,Candidate,Confirm effective capacitance under bias and thermal margin
+U11,1,Teensy 4.0 module,Controller power interface,User-selected,Only VIN/3V3/GND are shown; signal pins deferred
+U12,1,ADS9324,16-channel 16-bit simultaneous ADC,User-selected,64-pin RSK VQFN; power/reference pins are package-numbered
+C14-C20,7,100 nF ceramic,ADS9324 supply pin bypass,Candidate,One per supply pin: 3 AVDD_5V + 2 AVDD_1V8 + 2 IOVDD
+C21-C23,3,1 µF ceramic,ADS9324 supply rail bulk,Candidate,One per supply rail
+C24-C25,2,1 µF low-ESR X7R,ADS9324 reference bypass,Candidate,REFCAPA/B to the associated REFM
+C26,1,4.7 µF ceramic,ADS9324 REFIO bypass,Candidate,REFIO-to-REFM for internal reference mode
+R3,1,10 kΩ 1%,ADS9324 REFSEL pull-up,Candidate,Straps REFSEL high for internal 4.096 V reference
