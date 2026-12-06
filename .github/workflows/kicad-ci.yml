@@ -37,6 +37,8 @@ jobs:
             echo 'Schematic contains non-finite coordinates' >&2
             exit 1
           fi
+      - name: Validate schematic source structure
+        run: python3 scripts/check_schematic_source.py hardware/power-distribution.kicad_sch
       - name: Validate project symbol library
         run: |
           mkdir -p build/kicad/symbols
