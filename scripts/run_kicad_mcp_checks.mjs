@@ -254,6 +254,22 @@ async function applyLayoutRepairs(client) {
     labelType: "label",
   });
 
+  // Place +3V3_IO text on a short horizontal lead below R3 as well. This
+  // keeps the label text outside the resistor body while preserving the pin net.
+  await repair("add_schematic_wire", {
+    schematicPath,
+    waypoints: [[386.08, 248.92], [381.0, 248.92]],
+    snapToPins: true,
+    snapTolerance: 0.1,
+  });
+  await repair("move_schematic_net_label", {
+    schematicPath,
+    netName: "+3V3_IO",
+    currentPosition: { x: 386.08, y: 248.92 },
+    newPosition: { x: 381.0, y: 248.92 },
+    labelType: "label",
+  });
+
   // Reposition field text away from pin labels and the long explanatory notes.
   const updates = [
     { reference: "J1", property: "Reference", x: 60.96, y: 58.42 },
